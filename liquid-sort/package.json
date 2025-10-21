@@ -1,0 +1,13 @@
+{
+  "name": "liquid-sort",
+  "version": "1.0.0",
+  "description": "Головоломка сортировка жидкостей",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {},
+  "keywords": ["puzzle", "algorithm"],
+  "author": "",
+  "license": "MIT"
+}

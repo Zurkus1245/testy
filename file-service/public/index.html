@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сервис обмена файлами</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 2px dashed #dee2e6;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: #667eea;
+            background: #f0f2ff;
+        }
+
+        .upload-section.dragover {
+            border-color: #667eea;
+            background: #e8f0fe;
+            transform: scale(1.02);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: block;
+            margin: 0 auto 20px;
+        }
+
+        .upload-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .upload-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .download-link {
+            background: #e8f5e8;
+            border: 2px solid #28a745;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .download-link h3 {
+            color: #28a745;
+            margin-bottom: 10px;
+        }
+
+        .download-url {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px;
+            font-family: monospace;
+            word-break: break-all;
+            margin-bottom: 10px;
+        }
+
+        .copy-button {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .copy-button:hover {
+            background: #218838;
+        }
+
+        .stats-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 30px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .file-info {
+            background: #e8f4fd;
+            border: 1px solid #bee5eb;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+
+        .file-info h4 {
+            color: #0c5460;
+            margin-bottom: 8px;
+        }
+
+        .file-info p {
+            color: #0c5460;
+            margin: 5px 0;
+        }
+    </style>
+ mom</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📁 Сервис обмена файлами</h1>
+            <p>Загружайте файлы и получайте временные ссылки для скачивания</p>
+        </div>
+
+        <div class="content">
+            <div class="upload-section" id="uploadSection">
+                <h2 style="text-align: center; margin-bottom: 20px; color: #495057;">Загрузка файла</h2>
+                <p style="text-align: center; margin-bottom: 30px; color: #6c757d;">
+                    Перетащите файл сюда или нажмите кнопку для выбора
+                </p>
+                
+                <input type="file" id="fileInput" class="file-input" />
+                <button class="upload-button" id="uploadButton">
+                    Выбрать файл
+                </button>
+
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+
+                <div class="status" id="status"></div>
+
+                <div class="download-link" id="downloadLink">
+                    <h3>✅ Файл успешно загружен!</h3>
+                    <div class="file-info" id="fileInfo"></div>
+                    <div class="download-url" id="downloadUrl"></div>
+                    <button class="copy-button" id="copyButton">Копировать ссылку</button>
+                </div>
+            </div>
+
+            <div class="stats-section">
+                <h2 style="text-align: center; margin-bottom: 20px; color: #495057;">Статистика сервера</h2>
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalFiles">-</div>
+                        <div class="stat-label">Всего файлов</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalSize">-</div>
+                        <div class="stat-label">Общий размер</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="averageSize">-</div>
+                        <div class="stat-label">Средний размер</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class FileUploadService {
+            constructor() {
+                this.uploadSection = document.getElementById('uploadSection');
+                this.fileInput = document.getElementById('fileInput');
+                this.uploadButton = document.getElementById('uploadButton');
+                this.progressBar = document.getElementById('progressBar');
+                this.progressFill = document.getElementById('progressFill');
+                this.status = document.getElementById('status');
+                this.downloadLink = document.getElementById('downloadLink');
+                this.fileInfo = document.getElementById('fileInfo');
+                this.downloadUrl = document.getElementById('downloadUrl');
+                this.copyButton = document.getElementById('copyButton');
+                this.statsGrid = document.getElementById('statsGrid');
+
+                this.init();
+            }
+
+            init() {
+                this.uploadButton.addEventListener('click', () => this.fileInput.click());
+                this.fileInput.addEventListener('change', (e) => this.handleFileSelect(e.target.files[0]));
+                this.copyButton.addEventListener('click', () => this.copyToClipboard());
+
+                // Drag and drop
+                this.uploadSection.addEventListener('dragover', (e) => this.handleDragOver(e));
+                this.uploadSection.addEventListener('dragleave', (e) => this.handleDragLeave(e));
+                this.uploadSection.addEventListener('drop', (e) => this.handleDrop(e));
+
+                // Загружаем статистику
+                this.loadStats();
+            }
+
+            handleDragOver(e) {
+                e.preventDefault();
+                this.uploadSection.classList.add('dragover');
+            }
+
+            handleDragLeave(e) {
+                e.preventDefault();
+                this.uploadSection.classList.remove('dragover');
+            }
+
+            handleDrop(e) {
+                e.preventDefault();
+                this.uploadSection.classList.remove('dragover');
+                const file = e.dataTransfer.files[0];
+                if (file) {
+                    this.handleFileSelect(file);
+                }
+            }
+
+            handleFileSelect(file) {
+                if (!file) return;
+
+                this.uploadButton.disabled = true;
+                this.uploadButton.innerHTML = '<div class="loading"></div>Загрузка...';
+                this.progressBar.style.display = 'block';
+                this.status.style.display = 'none';
+                this.downloadLink.style.display = 'none';
+
+                this.uploadFile(file);
+            }
+
+            async uploadFile(file) {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                try {
+                    const response = await fetch('/upload', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': 'Bearer test-token'
+                        },
+                        body: formData
+                    });
+
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        this.showSuccess(result);
+                        this.loadStats(); // Обновляем статистику
+                    } else {
+                        this.showError(result.error || 'Ошибка загрузки файла');
+                    }
+                } catch (error) {
+                    this.showError('Ошибка соединения с сервером');
+                } finally {
+                    this.uploadButton.disabled = false;
+                    this.uploadButton.innerHTML = 'Выбрать файл';
+                    this.progressBar.style.display = 'none';
+                    this.progressFill.style.width = '0%';
+                }
+            }
+
+            showSuccess(result) {
+                this.status.style.display = 'none';
+                this.downloadLink.style.display = 'block';
+
+                this.fileInfo.innerHTML = `
+                    <h4>${result.fileInfo.originalName}</h4>
+                    <p><strong>Размер:</strong> ${this.formatFileSize(result.fileInfo.size)}</p>
+                    <p><strong>Загружен:</strong> ${new Date(result.fileInfo.uploadedAt).toLocaleString('ru-RU')}</p>
+                `;
+
+                this.downloadUrl.textContent = result.downloadUrl;
+            }
+
+            showError(message) {
+                this.status.style.display = 'block';
+                this.status.className = 'status error';
+                this.status.textContent = message;
+                this.downloadLink.style.display = 'none';
+            }
+
+            async copyToClipboard() {
+                try {
+                    await navigator.clipboard.writeText(this.downloadUrl.textContent);
+                    this.copyButton.textContent = 'Скопировано!';
+                    setTimeout(() => {
+                        this.copyButton.textContent = 'Копировать ссылку';
+                    }, 2000);
+                } catch (error) {
+                    // Fallback для старых браузеров
+                    this.downloadUrl.select();
+                    document.execCommand('copy');
+                    this.copyButton.textContent = 'Скопировано!';
+                    setTimeout(() => {
+                        this.copyButton.textContent = 'Копировать ссылку';
+                    }, 2000);
+                }
+            }
+
+            async loadStats() {
+                try {
+                    const response = await fetch('/stats', {
+                        headers: {
+                            'Authorization': 'Bearer test-token'
+                        }
+                    });
+
+                    if (response.ok) {
+                        const stats = await response.json();
+                        this.updateStatsDisplay(stats.stats);
+                    }
+                } catch (error) {
+                    console.error('Ошибка загрузки статистики:', error);
+                }
+            }
+
+            updateStatsDisplay(stats) {
+                document.getElementById('totalFiles').textContent = stats.totalFiles;
+                document.getElementById('totalSize').textContent = this.formatFileSize(stats.totalSize);
+                document.getElementById('averageSize').textContent = this.formatFileSize(stats.averageSize);
+            }
+
+            formatFileSize(bytes) {
+                if (bytes === 0) return '0 B';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+        }
+
+        // Инициализация при загрузке страницы
+        document.addEventListener('DOMContentLoaded', () => {
+            new FileUploadService();
+        });
+    </script>
+</body>
+</html>
